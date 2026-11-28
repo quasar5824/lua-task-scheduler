@@ -46,6 +46,7 @@ end
 local function collect_values(values)
     local result = {}
     local visited = {}
+    local seen_values = {}
 
     if values == nil then
         return result
@@ -57,7 +58,10 @@ local function collect_values(values)
         end
 
         if type(value) ~= "table" or is_task(value) then
-            result[#result + 1] = value
+            if not seen_values[value] then
+                seen_values[value] = true
+                result[#result + 1] = value
+            end
             return
         end
 
@@ -141,7 +145,7 @@ local function apply_options(builder, options)
         return builder
     end
 
-    local callback_keys = { "callback", "run", "action", "job", "work", "fn", "func", "handler", "task", "execute", "invoke" }
+    local callback_keys = { "callback", "run", "action", "job", "work", "fn", "func", "handler", "task", "execute", "invoke", "perform", "call" }
     if has_any(options, callback_keys) then
         local callback_value = first_present(options, callback_keys)
         if type(callback_value) == "function" then
@@ -198,12 +202,12 @@ local function apply_options(builder, options)
         builder:weight(first_present(options, weight_keys))
     end
 
-    local dependency_keys = { "dependencies", "depends_on", "depends", "dependsOn", "requires", "needs", "with_dependencies", "withDependencies", "dependency", "depend", "required", "require", "prerequisite", "prerequisites" }
+    local dependency_keys = { "dependencies", "depends_on", "depends", "dependsOn", "requires", "needs", "with_dependencies", "withDependencies", "dependency", "depend", "required", "require", "prerequisite", "prerequisites", "withDependency", "dependOn" }
     if has_any(options, dependency_keys) then
         builder:depends_on(first_present(options, dependency_keys))
     end
 
-    local group_keys = { "groups", "group", "with_group", "with_groups", "in_group", "inGroup", "grouped", "withGroup", "withGroups", "group_name", "group_names" }
+    local group_keys = { "groups", "group", "with_group", "with_groups", "in_group", "inGroup", "grouped", "withGroup", "withGroups", "group_name", "group_names", "groupName", "groupNames" }
     if has_any(options, group_keys) then
         builder:group(first_present(options, group_keys))
     end
@@ -216,8 +220,8 @@ function TaskBuilder.new(scheduler, callback, options)
 
     if type(scheduler) == "table" and type(scheduler.add_task) ~= "function" then
         constructor_opts = scheduler
-        scheduler = constructor_opts.scheduler or constructor_opts.sched or constructor_opts.queue or constructor_opts.engine or constructor_opts.runner or constructor_opts.task_scheduler or constructor_opts.taskScheduler or constructor_opts.instance or constructor_opts.target or constructor_opts.context
-        callback = constructor_opts.callback or constructor_opts.run or constructor_opts.action or constructor_opts.job or constructor_opts.work or constructor_opts.fn or constructor_opts.func or constructor_opts.handler or constructor_opts.task or constructor_opts.execute or constructor_opts.invoke or callback
+        scheduler = constructor_opts.scheduler or constructor_opts.sched or constructor_opts.queue or constructor_opts.engine or constructor_opts.runner or constructor_opts.task_scheduler or constructor_opts.taskScheduler or constructor_opts.instance or constructor_opts.target or constructor_opts.context or constructor_opts.scheduler_instance or constructor_opts.schedulerInstance
+        callback = constructor_opts.callback or constructor_opts.run or constructor_opts.action or constructor_opts.job or constructor_opts.work or constructor_opts.fn or constructor_opts.func or constructor_opts.handler or constructor_opts.task or constructor_opts.execute or constructor_opts.invoke or constructor_opts.perform or constructor_opts.call or callback
     end
 
     if type(scheduler) ~= "table" or type(scheduler.add_task) ~= "function" then
@@ -400,6 +404,8 @@ local aliases = {
     task = "run",
     execute = "run",
     invoke = "run",
+    perform = "run",
+    call = "run",
     delay = "after",
     with_delay = "after",
     delay_for = "after",
@@ -428,6 +434,7 @@ local aliases = {
     scheduleFor = "schedule_at",
     atTimestamp = "at_time",
     waitUntil = "at_time",
+    scheduleAt = "schedule_at",
     interval = "every",
     recurring = "every",
     repeat_every = "every",
@@ -462,6 +469,7 @@ local aliases = {
     with_dependencies = "depends_on",
     dependencies = "depends_on",
     withDependencies = "depends_on",
+    withDependency = "depends_on",
     in_group = "group",
     inGroup = "group",
     with_group = "group",
@@ -470,6 +478,8 @@ local aliases = {
     groups = "group",
     grouped = "group",
     withGroups = "group",
+    groupName = "group",
+    groupNames = "group",
     immediately = "now",
     asap = "now",
     right_now = "now",
