@@ -48,12 +48,17 @@ local function collect_values(values)
     local visited = {}
     local seen_values = {}
 
-    if values == nil then
+    if values == nil or values == false then
+        return result
+    end
+
+    if type(values) ~= "table" then
+        result[1] = values
         return result
     end
 
     local function visit(value)
-        if value == nil then
+        if value == nil or value == false then
             return
         end
 
@@ -258,6 +263,9 @@ function TaskBuilder.new(scheduler, callback, options)
 end
 
 function TaskBuilder:run(callback)
+    if callback == false then
+        callback = nil
+    end
     self._callback = callback
     return self
 end
@@ -299,11 +307,17 @@ function TaskBuilder:priority(priority)
 end
 
 function TaskBuilder:with_args(args)
+    if args == false then
+        args = nil
+    end
     self._args = args
     return self
 end
 
 function TaskBuilder:tag(tag)
+    if tag == false then
+        tag = nil
+    end
     self._tag = tag
     return self
 end
@@ -317,6 +331,9 @@ function TaskBuilder:timeout(timeout)
 end
 
 function TaskBuilder:on_complete(callback)
+    if callback == false then
+        callback = nil
+    end
     self._on_complete = callback
     return self
 end

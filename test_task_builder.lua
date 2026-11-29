@@ -185,4 +185,19 @@ TaskBuilder.new(empty_scheduler)
 empty_scheduler:update(0)
 assert_eq(#empty_results, 1, "builder empty collections")
 
+do
+    local false_collection_scheduler = Scheduler.new()
+    local false_collection_results = {}
+    local false_collection_dep = false_collection_scheduler:add_task(function() false_collection_results[#false_collection_results + 1] = "dep" end, 0)
+    TaskBuilder.new(false_collection_scheduler)
+        :run(function() false_collection_results[#false_collection_results + 1] = "task" end)
+        :depends_on({false, false_collection_dep})
+        :group({false, "false-group"})
+        :schedule()
+    false_collection_scheduler:pause_group("false-group")
+    false_collection_scheduler:update(0)
+    assert_eq(#false_collection_results, 1, "false collection count")
+    assert_eq(false_collection_results[1], "dep", "false collection order")
+end
+
 print("task builder tests passed")
