@@ -263,12 +263,18 @@ function TaskBuilder:run(callback)
 end
 
 function TaskBuilder:after(delay)
-    self._delay = delay or 0
+    if delay == nil or delay == false then
+        delay = 0
+    end
+    self._delay = delay
     self._run_at = nil
     return self
 end
 
 function TaskBuilder:at_time(time)
+    if time == false then
+        time = nil
+    end
     self._run_at = time
     if time ~= nil then
         self._delay = 0
@@ -277,12 +283,18 @@ function TaskBuilder:at_time(time)
 end
 
 function TaskBuilder:every(interval)
+    if interval == false then
+        interval = nil
+    end
     self._interval = interval
     return self
 end
 
 function TaskBuilder:priority(priority)
-    self._priority = priority or 0
+    if priority == nil or priority == false then
+        priority = 0
+    end
+    self._priority = priority
     return self
 end
 
@@ -297,6 +309,9 @@ function TaskBuilder:tag(tag)
 end
 
 function TaskBuilder:timeout(timeout)
+    if timeout == false then
+        timeout = nil
+    end
     self._timeout = timeout
     return self
 end
@@ -307,6 +322,9 @@ function TaskBuilder:on_complete(callback)
 end
 
 function TaskBuilder:weight(weight)
+    if weight == false then
+        weight = nil
+    end
     self._weight = weight
     return self
 end
@@ -380,6 +398,9 @@ function TaskBuilder:schedule()
 end
 
 function TaskBuilder:schedule_at(time)
+    if time == false then
+        time = nil
+    end
     self._run_at = time
     if time ~= nil then
         self._delay = 0
