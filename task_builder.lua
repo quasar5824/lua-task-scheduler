@@ -129,7 +129,7 @@ end
 local function first_present(options, keys)
     for i = 1, #keys do
         local value = options[keys[i]]
-        if value ~= nil then
+        if value ~= nil and value ~= false then
             return value
         end
     end
@@ -153,7 +153,7 @@ local function apply_options(builder, options)
     local callback_keys = { "callback", "run", "action", "job", "work", "fn", "func", "handler", "task", "execute", "invoke", "perform", "call" }
     if has_any(options, callback_keys) then
         local callback_value = first_present(options, callback_keys)
-        if type(callback_value) == "function" then
+        if callback_value == nil or type(callback_value) == "function" then
             builder:run(callback_value)
         end
     end
@@ -194,11 +194,10 @@ local function apply_options(builder, options)
     end
 
     local on_complete_keys = { "on_complete", "onComplete" }
-    for i = 1, #on_complete_keys do
-        local value = options[on_complete_keys[i]]
-        if type(value) == "function" then
-            builder:on_complete(value)
-            break
+    if has_any(options, on_complete_keys) then
+        local on_complete_value = first_present(options, on_complete_keys)
+        if on_complete_value == nil or type(on_complete_value) == "function" then
+            builder:on_complete(on_complete_value)
         end
     end
 
@@ -263,7 +262,7 @@ function TaskBuilder.new(scheduler, callback, options)
 end
 
 function TaskBuilder:run(callback)
-    if callback == false then
+    if type(callback) ~= "function" then
         callback = nil
     end
     self._callback = callback
@@ -331,7 +330,7 @@ function TaskBuilder:timeout(timeout)
 end
 
 function TaskBuilder:on_complete(callback)
-    if callback == false then
+    if type(callback) ~= "function" then
         callback = nil
     end
     self._on_complete = callback
