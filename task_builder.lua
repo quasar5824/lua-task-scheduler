@@ -52,6 +52,11 @@ local function collect_values(values)
         return result
     end
 
+    if is_task(values) then
+        result[1] = values
+        return result
+    end
+
     if type(values) ~= "table" then
         result[1] = values
         return result
@@ -98,7 +103,9 @@ local function collect_values(values)
 
             if set_style then
                 for _, key in ipairs(sorted_keys(value)) do
-                    visit(key)
+                    if value[key] then
+                        visit(key)
+                    end
                 end
             else
                 -- Support map-style collections in addition to arrays.
