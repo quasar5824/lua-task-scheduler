@@ -80,8 +80,25 @@ local function collect_values(values)
         end
         visited[value] = true
 
+        -- Boolean-valued tables are treated as sets, using their keys as items.
+        -- This check takes precedence over array-index handling so that false
+        -- values are normalized consistently in set-style collections.
+        local set_style = true
+        for _, item in pairs(value) do
+            if item ~= true and item ~= false and item ~= nil then
+                set_style = false
+                break
+            end
+        end
+
         local indices = collect_indices(value)
-        if #indices > 0 then
+        if set_style then
+            for _, key in ipairs(sorted_keys(value)) do
+                if value[key] then
+                    visit(key)
+                end
+            end
+        elseif #indices > 0 then
             for i = 1, #indices do
                 visit(value[indices[i]])
             end
@@ -92,34 +109,25 @@ local function collect_values(values)
                 return
             end
 
-            -- Boolean-valued tables are treated as sets, using their keys as items.
-            local set_style = true
-            for _, item in pairs(value) do
-                if item ~= true and item ~= false and item ~= nil then
-                    set_style = false
-                    break
-                end
-            end
-
-            if set_style then
-                for _, key in ipairs(sorted_keys(value)) do
-                    if value[key] then
-                        visit(key)
-                    end
-                end
-            else
-                -- Support map-style collections in addition to arrays.
-                for _, key in ipairs(sorted_keys(value)) do
-                    visit(value[key])
-                end
+            -- Support map-style collections in addition to arrays.
+            for _, key in ipairs(sorted_keys(value)) do
+                visit(value[key])
             end
         end
 
         visited[value] = nil
     end
 
+    local top_set_style = true
+    for _, item in pairs(values) do
+        if item ~= true and item ~= false and item ~= nil then
+            top_set_style = false
+            break
+        end
+    end
+
     local top_indices = collect_indices(values)
-    if #top_indices > 0 then
+    if (not top_set_style) and #top_indices > 0 then
         for i = 1, #top_indices do
             visit(values[top_indices[i]])
         end
