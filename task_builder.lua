@@ -92,13 +92,18 @@ local function collect_values(values)
         end
 
         local indices = collect_indices(value)
+        local key_count = 0
+        for _ in pairs(value) do
+            key_count = key_count + 1
+        end
+
         if set_style then
             for _, key in ipairs(sorted_keys(value)) do
                 if value[key] then
                     visit(key)
                 end
             end
-        elseif #indices > 0 then
+        elseif #indices > 0 and #indices == key_count then
             for i = 1, #indices do
                 visit(value[indices[i]])
             end
@@ -109,7 +114,9 @@ local function collect_values(values)
                 return
             end
 
-            -- Support map-style collections in addition to arrays.
+            -- Support map-style collections in addition to arrays. Mixed or
+            -- non-positive integer keys are handled here instead of being
+            -- mistaken for a pure positional array.
             for _, key in ipairs(sorted_keys(value)) do
                 visit(value[key])
             end
@@ -127,7 +134,12 @@ local function collect_values(values)
     end
 
     local top_indices = collect_indices(values)
-    if (not top_set_style) and #top_indices > 0 then
+    local top_key_count = 0
+    for _ in pairs(values) do
+        top_key_count = top_key_count + 1
+    end
+
+    if (not top_set_style) and #top_indices > 0 and #top_indices == top_key_count then
         for i = 1, #top_indices do
             visit(values[top_indices[i]])
         end
