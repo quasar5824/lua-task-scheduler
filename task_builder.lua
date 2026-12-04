@@ -99,7 +99,7 @@ local function collect_values(values)
 
         if set_style then
             for _, key in ipairs(sorted_keys(value)) do
-                if value[key] then
+                if key ~= nil and key ~= false and value[key] then
                     visit(key)
                 end
             end
