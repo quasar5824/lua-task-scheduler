@@ -105,7 +105,10 @@ local function collect_values(values)
             end
         elseif #indices > 0 and #indices == key_count then
             for i = 1, #indices do
-                visit(value[indices[i]])
+                local item = value[indices[i]]
+                if item ~= true and item ~= false then
+                    visit(item)
+                end
             end
         else
             -- Empty tables represent empty collections, not values to schedule.
@@ -116,9 +119,15 @@ local function collect_values(values)
 
             -- Support map-style collections in addition to arrays. Mixed or
             -- non-positive integer keys are handled here instead of being
-            -- mistaken for a pure positional array.
+            -- mistaken for a pure positional array. Boolean values are also
+            -- normalized as set membership, matching set-style collections.
             for _, key in ipairs(sorted_keys(value)) do
-                visit(value[key])
+                local item = value[key]
+                if item == true then
+                    visit(key)
+                elseif item ~= false and item ~= nil then
+                    visit(item)
+                end
             end
         end
 
@@ -141,7 +150,10 @@ local function collect_values(values)
 
     if (not top_set_style) and #top_indices > 0 and #top_indices == top_key_count then
         for i = 1, #top_indices do
-            visit(values[top_indices[i]])
+            local item = values[top_indices[i]]
+            if item ~= true and item ~= false then
+                visit(item)
+            end
         end
     else
         -- Allow a bare collection to be passed without an outer wrapper.
