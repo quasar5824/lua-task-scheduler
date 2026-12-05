@@ -106,7 +106,7 @@ local function collect_values(values)
         elseif #indices > 0 and #indices == key_count then
             for i = 1, #indices do
                 local item = value[indices[i]]
-                if item ~= true and item ~= false then
+                if item ~= nil and item ~= true and item ~= false then
                     visit(item)
                 end
             end
@@ -122,11 +122,11 @@ local function collect_values(values)
             -- mistaken for a pure positional array. Boolean values are also
             -- normalized as set membership, matching set-style collections.
             for _, key in ipairs(sorted_keys(value)) do
-                if key ~= false then
+                if key ~= nil and key ~= false then
                     local item = value[key]
                     if item == true then
                         visit(key)
-                    elseif item ~= false and item ~= nil then
+                    elseif item ~= nil and item ~= false then
                         visit(item)
                     end
                 end
@@ -144,7 +144,7 @@ local function collect_values(values)
         end
     end
 
-    -- A top-level wrapper containing only boolean entries is a varargs
+    -- A top-level wrapper containing only boolean or nil entries is a varargs
     -- wrapper, not a set of integer items, so it contributes no items.
     if top_set_style then
         return result
@@ -159,7 +159,7 @@ local function collect_values(values)
     if (not top_set_style) and #top_indices > 0 and #top_indices == top_key_count then
         for i = 1, #top_indices do
             local item = values[top_indices[i]]
-            if item ~= true and item ~= false then
+            if item ~= nil and item ~= true and item ~= false then
                 visit(item)
             end
         end

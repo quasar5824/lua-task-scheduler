@@ -228,6 +228,16 @@ do
         :schedule()
     boolean_entry_scheduler:update(0)
     assert_eq(#boolean_entry_results, 1, "boolean entry collection count")
+
+    local nil_entry_scheduler = Scheduler.new()
+    local nil_entry_results = {}
+    TaskBuilder.new(nil_entry_scheduler)
+        :run(function() nil_entry_results[#nil_entry_results + 1] = "task" end)
+        :depends_on(nil)
+        :group(nil)
+        :schedule()
+    nil_entry_scheduler:update(0)
+    assert_eq(#nil_entry_results, 1, "nil entry collection count")
 end
 
 print("task builder tests passed")
