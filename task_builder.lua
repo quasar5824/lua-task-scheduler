@@ -122,11 +122,13 @@ local function collect_values(values)
             -- mistaken for a pure positional array. Boolean values are also
             -- normalized as set membership, matching set-style collections.
             for _, key in ipairs(sorted_keys(value)) do
-                local item = value[key]
-                if item == true then
-                    visit(key)
-                elseif item ~= false and item ~= nil then
-                    visit(item)
+                if key ~= false then
+                    local item = value[key]
+                    if item == true then
+                        visit(key)
+                    elseif item ~= false and item ~= nil then
+                        visit(item)
+                    end
                 end
             end
         end
@@ -140,6 +142,12 @@ local function collect_values(values)
             top_set_style = false
             break
         end
+    end
+
+    -- A top-level wrapper containing only boolean entries is a varargs
+    -- wrapper, not a set of integer items, so it contributes no items.
+    if top_set_style then
+        return result
     end
 
     local top_indices = collect_indices(values)

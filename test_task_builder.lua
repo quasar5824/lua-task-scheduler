@@ -198,6 +198,36 @@ do
     false_collection_scheduler:update(0)
     assert_eq(#false_collection_results, 1, "false collection count")
     assert_eq(false_collection_results[1], "dep", "false collection order")
+
+    local false_key_scheduler = Scheduler.new()
+    local false_key_results = {}
+    local false_key_dep = false_key_scheduler:add_task(function() false_key_results[#false_key_results + 1] = "dep" end, 10)
+    TaskBuilder.new(false_key_scheduler)
+        :run(function() false_key_results[#false_key_results + 1] = "task" end)
+        :depends_on({[false] = false_key_dep})
+        :schedule()
+    false_key_scheduler:update(0)
+    assert_eq(#false_key_results, 1, "false key dependency ignored count")
+    assert_eq(false_key_results[1], "task", "false key dependency ignored order")
+
+    local false_key_group_scheduler = Scheduler.new()
+    local false_key_group_results = {}
+    TaskBuilder.new(false_key_group_scheduler)
+        :run(function() false_key_group_results[#false_key_group_results + 1] = "grouped" end)
+        :group({[false] = "false-group"})
+        :schedule()
+    false_key_group_scheduler:pause_group("false-group")
+    false_key_group_scheduler:update(0)
+    assert_eq(#false_key_group_results, 1, "false key group ignored")
+
+    local boolean_entry_scheduler = Scheduler.new()
+    local boolean_entry_results = {}
+    TaskBuilder.new(boolean_entry_scheduler)
+        :run(function() boolean_entry_results[#boolean_entry_results + 1] = "task" end)
+        :depends_on(true, false)
+        :schedule()
+    boolean_entry_scheduler:update(0)
+    assert_eq(#boolean_entry_results, 1, "boolean entry collection count")
 end
 
 print("task builder tests passed")
