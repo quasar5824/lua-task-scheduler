@@ -25,6 +25,26 @@ local function collect_indices(value)
     return indices
 end
 
+local function is_varargs_wrapper(value)
+    if type(value) ~= "table" then
+        return false
+    end
+
+    for _, item in pairs(value) do
+        if item ~= true and item ~= false and item ~= nil then
+            return false
+        end
+    end
+
+    local indices = collect_indices(value)
+    local key_count = 0
+    for _ in pairs(value) do
+        key_count = key_count + 1
+    end
+
+    return #indices > 0 and #indices == key_count
+end
+
 local function sorted_keys(value)
     local keys = {}
     for key in pairs(value) do
@@ -98,9 +118,13 @@ local function collect_values(values)
         end
 
         if set_style then
-            for _, key in ipairs(sorted_keys(value)) do
-                if key ~= nil and key ~= false and value[key] then
-                    visit(key)
+            -- A boolean-only table with positive integer keys is a varargs
+            -- wrapper, not a set of integer items.
+            if not is_varargs_wrapper(value) then
+                for _, key in ipairs(sorted_keys(value)) do
+                    if key ~= nil and key ~= false and value[key] then
+                        visit(key)
+                    end
                 end
             end
         elseif #indices > 0 and #indices == key_count then
@@ -144,9 +168,10 @@ local function collect_values(values)
         end
     end
 
-    -- A top-level wrapper containing only boolean or nil entries is a varargs
-    -- wrapper, not a set of integer items, so it contributes no items.
-    if top_set_style then
+    -- A top-level wrapper containing only boolean or nil entries with positive
+    -- integer keys is a varargs wrapper, not a set. Boolean-valued maps with
+    -- other keys are legitimate sets and are visited below.
+    if is_varargs_wrapper(values) then
         return result
     end
 
