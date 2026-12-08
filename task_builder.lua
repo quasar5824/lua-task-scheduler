@@ -42,7 +42,19 @@ local function is_varargs_wrapper(value)
         key_count = key_count + 1
     end
 
-    return #indices > 0 and #indices == key_count
+    if #indices == 0 or #indices ~= key_count then
+        return false
+    end
+
+    -- Varargs wrappers use contiguous positive integer keys. Sparse
+    -- boolean-only tables are treated as sets of their integer keys.
+    for i = 1, #indices do
+        if indices[i] ~= i then
+            return false
+        end
+    end
+
+    return true
 end
 
 local function sorted_keys(value)
