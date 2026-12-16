@@ -238,6 +238,19 @@ do
         :schedule()
     nil_entry_scheduler:update(0)
     assert_eq(#nil_entry_results, 1, "nil entry collection count")
+
+    local nil_varargs_scheduler = Scheduler.new()
+    local nil_varargs_results = {}
+    local nil_varargs_dep = nil_varargs_scheduler:add_task(function() nil_varargs_results[#nil_varargs_results + 1] = "dep" end, 0)
+    TaskBuilder.new(nil_varargs_scheduler)
+        :run(function() nil_varargs_results[#nil_varargs_results + 1] = "task" end)
+        :depends_on(nil, nil_varargs_dep, nil)
+        :group(nil, "nil-group", nil)
+        :schedule()
+    nil_varargs_scheduler:pause_group("nil-group")
+    nil_varargs_scheduler:update(0)
+    assert_eq(#nil_varargs_results, 1, "nil varargs collection count")
+    assert_eq(nil_varargs_results[1], "dep", "nil varargs collection order")
 end
 
 print("task builder tests passed")

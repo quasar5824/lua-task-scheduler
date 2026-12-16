@@ -430,22 +430,42 @@ function TaskBuilder:weight(weight)
 end
 
 function TaskBuilder:depends_on(dependency, ...)
-    local dependencies = collect_values({dependency, ...})
-
-    for i = 1, #dependencies do
-        if not is_task(dependencies[i]) then
-            error("TaskBuilder:depends_on expects task objects")
+    local function add_dependency(value)
+        if value == nil or value == true or value == false then
+            return
         end
-        append_unique(self._dependencies, dependencies[i])
+
+        local dependencies = collect_values(value)
+        for i = 1, #dependencies do
+            if not is_task(dependencies[i]) then
+                error("TaskBuilder:depends_on expects task objects")
+            end
+            append_unique(self._dependencies, dependencies[i])
+        end
+    end
+
+    add_dependency(dependency)
+    for i = 1, select("#", ...) do
+        add_dependency(select(i, ...))
     end
     return self
 end
 
 function TaskBuilder:group(name, ...)
-    local groups = collect_values({name, ...})
+    local function add_group(value)
+        if value == nil or value == true or value == false then
+            return
+        end
 
-    for i = 1, #groups do
-        append_unique(self._groups, groups[i])
+        local groups = collect_values(value)
+        for i = 1, #groups do
+            append_unique(self._groups, groups[i])
+        end
+    end
+
+    add_group(name)
+    for i = 1, select("#", ...) do
+        add_group(select(i, ...))
     end
     return self
 end
