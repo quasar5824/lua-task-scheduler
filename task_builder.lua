@@ -149,7 +149,6 @@ local function collect_values(values)
         else
             -- Empty tables represent empty collections, not values to schedule.
             if next(value) == nil then
-                visited[value] = nil
                 return
             end
 
@@ -169,7 +168,9 @@ local function collect_values(values)
             end
         end
 
-        visited[value] = nil
+        -- Keep the visited marker in place. This avoids reprocessing the same
+        -- collection when it appears in multiple branches and also prevents
+        -- infinite recursion for cyclic collections.
     end
 
     local top_set_style = true
