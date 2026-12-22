@@ -251,6 +251,25 @@ do
     nil_varargs_scheduler:update(0)
     assert_eq(#nil_varargs_results, 1, "nil varargs collection count")
     assert_eq(nil_varargs_results[1], "dep", "nil varargs collection order")
+
+    local true_key_scheduler = Scheduler.new()
+    local true_key_results = {}
+    TaskBuilder.new(true_key_scheduler)
+        :run(function() true_key_results[#true_key_results + 1] = "task" end)
+        :depends_on({[true] = true})
+        :schedule()
+    true_key_scheduler:update(0)
+    assert_eq(#true_key_results, 1, "true key dependency ignored count")
+
+    local true_key_group_scheduler = Scheduler.new()
+    local true_key_group_results = {}
+    TaskBuilder.new(true_key_group_scheduler)
+        :run(function() true_key_group_results[#true_key_group_results + 1] = "grouped" end)
+        :group({[true] = true})
+        :schedule()
+    true_key_group_scheduler:pause_group(true)
+    true_key_group_scheduler:update(0)
+    assert_eq(#true_key_group_results, 1, "true key group ignored")
 end
 
 print("task builder tests passed")

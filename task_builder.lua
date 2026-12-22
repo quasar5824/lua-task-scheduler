@@ -134,7 +134,7 @@ local function collect_values(values)
             -- wrapper, not a set of integer items.
             if not is_varargs_wrapper(value) then
                 for _, key in ipairs(sorted_keys(value)) do
-                    if key ~= nil and key ~= false and value[key] then
+                    if key ~= nil and key ~= false and key ~= true and value[key] then
                         visit(key)
                     end
                 end
@@ -159,7 +159,7 @@ local function collect_values(values)
             for _, key in ipairs(sorted_keys(value)) do
                 if key ~= nil and key ~= false then
                     local item = value[key]
-                    if item == true then
+                    if item == true and key ~= true then
                         visit(key)
                     elseif item ~= nil and item ~= false then
                         visit(item)
