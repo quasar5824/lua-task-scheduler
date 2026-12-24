@@ -157,7 +157,7 @@ local function collect_values(values)
             -- mistaken for a pure positional array. Boolean values are also
             -- normalized as set membership, matching set-style collections.
             for _, key in ipairs(sorted_keys(value)) do
-                if key ~= nil and key ~= false then
+                if key ~= nil and key ~= false and key ~= true then
                     local item = value[key]
                     if item == true and key ~= true then
                         visit(key)
