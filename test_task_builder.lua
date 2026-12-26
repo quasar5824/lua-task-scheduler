@@ -273,3 +273,22 @@ do
 end
 
 print("task builder tests passed")
+
+-- Constructor flexibility: positional scheduler/callback elements.
+do
+    local positional_scheduler_a = Scheduler.new()
+    local positional_results_a = {}
+    TaskBuilder.new({positional_scheduler_a}, function()
+        positional_results_a[#positional_results_a + 1] = "positional a"
+    end):after(0):schedule()
+    positional_scheduler_a:update(0)
+    assert_eq(#positional_results_a, 1, "builder positional scheduler first")
+
+    local positional_scheduler_b = Scheduler.new()
+    local positional_results_b = {}
+    TaskBuilder.new({function()
+        positional_results_b[#positional_results_b + 1] = "positional b"
+    end, positional_scheduler_b}):after(0):schedule()
+    positional_scheduler_b:update(0)
+    assert_eq(#positional_results_b, 1, "builder positional scheduler second")
+end

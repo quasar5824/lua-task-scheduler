@@ -94,6 +94,15 @@ Additional builder conveniences:
 - Common aliases such as `:delay()`, `:with_delay()`, `:run_at()`, `:start_at()`, `:with_interval()`, `:with_dependencies()`, `:with_groups()`, and `:immediately()`.
 - Dependencies and groups may also be provided as nested arrays or maps when constructing a builder.
 - `TaskBuilder.new` accepts an options table in place of, or in addition to, the callback for constructor flexibility.
+- `TaskBuilder.new` may also receive a scheduler or callback as a positional element of that options table.
+
+Collection handling:
+
+- Arrays collect their values.
+- Maps collect their values, or their keys when the corresponding value is `true`.
+- Nested arrays and maps are flattened.
+- `nil`, `false`, and `true` entries are ignored.
+- Contiguous boolean-only tables are treated as varargs wrappers rather than collections.
 
 ## Testing
 

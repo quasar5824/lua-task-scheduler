@@ -310,7 +310,26 @@ function TaskBuilder.new(scheduler, callback, options)
     if type(scheduler) == "table" and type(scheduler.add_task) ~= "function" then
         constructor_opts = scheduler
         scheduler = constructor_opts.scheduler or constructor_opts.sched or constructor_opts.queue or constructor_opts.engine or constructor_opts.runner or constructor_opts.task_scheduler or constructor_opts.taskScheduler or constructor_opts.instance or constructor_opts.target or constructor_opts.context or constructor_opts.scheduler_instance or constructor_opts.schedulerInstance
+
+        -- Allow the scheduler to be supplied as a positional element of an
+        -- options table when no named scheduler key is present.
+        if (type(scheduler) ~= "table" or type(scheduler.add_task) ~= "function") and type(constructor_opts[1]) == "table" and type(constructor_opts[1].add_task) == "function" then
+            scheduler = constructor_opts[1]
+        end
+        if (type(scheduler) ~= "table" or type(scheduler.add_task) ~= "function") and type(constructor_opts[2]) == "table" and type(constructor_opts[2].add_task) == "function" then
+            scheduler = constructor_opts[2]
+        end
+
         callback = constructor_opts.callback or constructor_opts.run or constructor_opts.action or constructor_opts.job or constructor_opts.work or constructor_opts.fn or constructor_opts.func or constructor_opts.handler or constructor_opts.task or constructor_opts.execute or constructor_opts.invoke or constructor_opts.perform or constructor_opts.call or callback
+
+        -- Allow the callback to be supplied as a positional element of an
+        -- options table when no named callback key is present.
+        if type(callback) ~= "function" and type(constructor_opts[1]) == "function" then
+            callback = constructor_opts[1]
+        end
+        if type(callback) ~= "function" and type(constructor_opts[2]) == "function" then
+            callback = constructor_opts[2]
+        end
     end
 
     if type(scheduler) ~= "table" or type(scheduler.add_task) ~= "function" then
@@ -636,6 +655,9 @@ local aliases = {
     with_options = "options",
     set_options = "options",
     options = "options",
+    config = "options",
+    settings = "options",
+    opts = "options",
 }
 
 for alias, canonical in pairs(aliases) do
