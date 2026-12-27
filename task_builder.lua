@@ -80,7 +80,7 @@ local function collect_values(values)
     local visited = {}
     local seen_values = {}
 
-    if values == nil or values == false then
+    if values == nil or values == false or values == true then
         return result
     end
 
@@ -95,7 +95,7 @@ local function collect_values(values)
     end
 
     local function visit(value)
-        if value == nil or value == false then
+        if value == nil or value == false or value == true then
             return
         end
 
@@ -357,6 +357,12 @@ function TaskBuilder.new(scheduler, callback, options)
     end
     if type(constructor_opts) == "table" then
         apply_options(builder, constructor_opts)
+        for i = 1, #constructor_opts do
+            local item = constructor_opts[i]
+            if type(item) == "table" and type(item.add_task) ~= "function" and item ~= scheduler and item ~= callback then
+                apply_options(builder, item)
+            end
+        end
     end
     if type(options) == "table" then
         apply_options(builder, options)
