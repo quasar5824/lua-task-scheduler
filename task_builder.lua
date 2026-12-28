@@ -304,39 +304,97 @@ local function apply_options(builder, options)
     return builder
 end
 
-function TaskBuilder.new(scheduler, callback, options)
-    local constructor_opts = nil
+local constructor_scheduler_keys = { "scheduler", "sched", "queue", "engine", "runner", "task_scheduler", "taskScheduler", "instance", "target", "context", "scheduler_instance", "schedulerInstance" }
+local constructor_callback_keys = { "callback", "run", "action", "job", "work", "fn", "func", "handler", "task", "execute", "invoke", "perform", "call" }
 
-    if type(scheduler) == "table" and type(scheduler.add_task) ~= "function" then
-        constructor_opts = scheduler
-        scheduler = constructor_opts.scheduler or constructor_opts.sched or constructor_opts.queue or constructor_opts.engine or constructor_opts.runner or constructor_opts.task_scheduler or constructor_opts.taskScheduler or constructor_opts.instance or constructor_opts.target or constructor_opts.context or constructor_opts.scheduler_instance or constructor_opts.schedulerInstance
+local function extract_constructor_parts(options)
+    if type(options) ~= "table" then
+        return nil, nil
+    end
 
-        -- Allow the scheduler to be supplied as a positional element of an
-        -- options table when no named scheduler key is present. Scanning every
-        -- element supports layouts that place the scheduler after options or
-        -- callbacks.
-        if type(scheduler) ~= "table" or type(scheduler.add_task) ~= "function" then
-            for i = 1, #constructor_opts do
-                local candidate = constructor_opts[i]
+    local scheduler = nil
+    if type(options.add_task) == "function" then
+        scheduler = options
+    else
+        for i = 1, #constructor_scheduler_keys do
+            local candidate = options[constructor_scheduler_keys[i]]
+            if type(candidate) == "table" and type(candidate.add_task) == "function" then
+                scheduler = candidate
+                break
+            end
+        end
+        if scheduler == nil then
+            for i = 1, #options do
+                local candidate = options[i]
                 if type(candidate) == "table" and type(candidate.add_task) == "function" then
                     scheduler = candidate
                     break
                 end
             end
         end
+    end
 
-        callback = constructor_opts.callback or constructor_opts.run or constructor_opts.action or constructor_opts.job or constructor_opts.work or constructor_opts.fn or constructor_opts.func or constructor_opts.handler or constructor_opts.task or constructor_opts.execute or constructor_opts.invoke or constructor_opts.perform or constructor_opts.call or callback
+    local callback = nil
+    for i = 1, #constructor_callback_keys do
+        local candidate = options[constructor_callback_keys[i]]
+        if type(candidate) == "function" then
+            callback = candidate
+            break
+        end
+    end
+    if callback == nil then
+        for i = 1, #options do
+            local candidate = options[i]
+            if type(candidate) == "function" then
+                callback = candidate
+                break
+            end
+        end
+    end
 
-        -- Allow the callback to be supplied as a positional element of an
-        -- options table when no named callback key is present. As with the
-        -- scheduler, any positional element may contain the callback.
-        if type(callback) ~= "function" then
-            for i = 1, #constructor_opts do
-                local candidate = constructor_opts[i]
-                if type(candidate) == "function" then
-                    callback = candidate
-                    break
+    return scheduler, callback
+end
+
+function TaskBuilder.new(...)
+    local args = { ... }
+    local scheduler = nil
+    local callback = nil
+    local option_tables = {}
+
+    for i = 1, #args do
+        local arg = args[i]
+        if type(arg) == "table" and type(arg.add_task) == "function" then
+            if scheduler == nil then
+                scheduler = arg
+            end
+        elseif type(arg) == "function" then
+            if callback == nil then
+                callback = arg
+            end
+        elseif type(arg) == "table" then
+            option_tables[#option_tables + 1] = arg
+        end
+    end
+
+    if scheduler == nil then
+        for i = 1, #option_tables do
+            local found_scheduler, found_callback = extract_constructor_parts(option_tables[i])
+            if found_scheduler ~= nil then
+                scheduler = found_scheduler
+                if callback == nil then
+                    callback = found_callback
                 end
+                break
+            end
+        end
+    end
+
+    if callback == nil then
+        for i = 1, #option_tables do
+            local _, found_callback = extract_constructor_parts(option_tables[i])
+            if found_callback ~= nil then
+                callback = found_callback
+                break
             end
         end
     end
@@ -361,20 +419,17 @@ function TaskBuilder.new(scheduler, callback, options)
         _groups = {},
     }, TaskBuilder)
 
-    if type(callback) == "table" then
-        apply_options(builder, callback)
-    end
-    if type(constructor_opts) == "table" then
-        apply_options(builder, constructor_opts)
-        for i = 1, #constructor_opts do
-            local item = constructor_opts[i]
-            if type(item) == "table" and type(item.add_task) ~= "function" and item ~= scheduler and item ~= callback then
-                apply_options(builder, item)
+    for i = 1, #option_tables do
+        local opts = option_tables[i]
+        if type(opts) == "table" then
+            apply_options(builder, opts)
+            for j = 1, #opts do
+                local item = opts[j]
+                if type(item) == "table" and type(item.add_task) ~= "function" and item ~= scheduler and item ~= callback then
+                    apply_options(builder, item)
+                end
             end
         end
-    end
-    if type(options) == "table" then
-        apply_options(builder, options)
     end
 
     return builder
