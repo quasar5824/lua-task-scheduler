@@ -214,7 +214,7 @@ end
 local function first_present(options, keys)
     for i = 1, #keys do
         local value = options[keys[i]]
-        if value ~= nil and value ~= false then
+        if value ~= nil and value ~= false and value ~= true then
             return value
         end
     end
@@ -444,7 +444,7 @@ function TaskBuilder:run(callback)
 end
 
 function TaskBuilder:after(delay)
-    if delay == nil or delay == false then
+    if delay == nil or delay == false or delay == true then
         delay = 0
     end
     self._delay = delay
@@ -453,7 +453,7 @@ function TaskBuilder:after(delay)
 end
 
 function TaskBuilder:at_time(time)
-    if time == false then
+    if time == false or time == true then
         time = nil
     end
     self._run_at = time
@@ -464,7 +464,7 @@ function TaskBuilder:at_time(time)
 end
 
 function TaskBuilder:every(interval)
-    if interval == false then
+    if interval == false or interval == true then
         interval = nil
     end
     self._interval = interval
@@ -472,7 +472,7 @@ function TaskBuilder:every(interval)
 end
 
 function TaskBuilder:priority(priority)
-    if priority == nil or priority == false then
+    if priority == nil or priority == false or priority == true then
         priority = 0
     end
     self._priority = priority
@@ -480,7 +480,7 @@ function TaskBuilder:priority(priority)
 end
 
 function TaskBuilder:with_args(args)
-    if args == false then
+    if args == false or args == true then
         args = nil
     end
     self._args = args
@@ -488,7 +488,7 @@ function TaskBuilder:with_args(args)
 end
 
 function TaskBuilder:tag(tag)
-    if tag == false then
+    if tag == false or tag == true then
         tag = nil
     end
     self._tag = tag
@@ -496,7 +496,7 @@ function TaskBuilder:tag(tag)
 end
 
 function TaskBuilder:timeout(timeout)
-    if timeout == false then
+    if timeout == false or timeout == true then
         timeout = nil
     end
     self._timeout = timeout
@@ -512,7 +512,7 @@ function TaskBuilder:on_complete(callback)
 end
 
 function TaskBuilder:weight(weight)
-    if weight == false then
+    if weight == false or weight == true then
         weight = nil
     end
     self._weight = weight
@@ -608,7 +608,7 @@ function TaskBuilder:schedule()
 end
 
 function TaskBuilder:schedule_at(time)
-    if time == false then
+    if time == false or time == true then
         time = nil
     end
     self._run_at = time
