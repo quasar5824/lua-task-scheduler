@@ -25,6 +25,18 @@ local function collect_indices(value)
     return indices
 end
 
+local function has_contiguous_indices(indices)
+    if #indices == 0 then
+        return false
+    end
+    for i = 1, #indices do
+        if indices[i] ~= i then
+            return false
+        end
+    end
+    return true
+end
+
 local function is_varargs_wrapper(value)
     if type(value) ~= "table" then
         return false
@@ -139,7 +151,7 @@ local function collect_values(values)
                     end
                 end
             end
-        elseif #indices > 0 and #indices == key_count then
+        elseif has_contiguous_indices(indices) and #indices == key_count then
             for i = 1, #indices do
                 local item = value[indices[i]]
                 if item ~= nil and item ~= true and item ~= false then
@@ -194,7 +206,7 @@ local function collect_values(values)
         top_key_count = top_key_count + 1
     end
 
-    if (not top_set_style) and #top_indices > 0 and #top_indices == top_key_count then
+    if (not top_set_style) and has_contiguous_indices(top_indices) and #top_indices == top_key_count then
         for i = 1, #top_indices do
             local item = values[top_indices[i]]
             if item ~= nil and item ~= true and item ~= false then
@@ -307,52 +319,84 @@ end
 local constructor_scheduler_keys = { "scheduler", "sched", "queue", "engine", "runner", "task_scheduler", "taskScheduler", "instance", "target", "context", "scheduler_instance", "schedulerInstance" }
 local constructor_callback_keys = { "callback", "run", "action", "job", "work", "fn", "func", "handler", "task", "execute", "invoke", "perform", "call" }
 
+local function find_constructor_scheduler(value, visited)
+    if type(value) == "table" and type(value.add_task) == "function" then
+        return value
+    end
+
+    if type(value) ~= "table" then
+        return nil
+    end
+
+    if visited[value] then
+        return nil
+    end
+    visited[value] = true
+
+    for i = 1, #constructor_scheduler_keys do
+        local candidate = value[constructor_scheduler_keys[i]]
+        if type(candidate) == "table" and type(candidate.add_task) == "function" then
+            return candidate
+        end
+    end
+
+    for key, candidate in pairs(value) do
+        if type(key) == "string" and type(candidate) == "table" and type(candidate.add_task) == "function" then
+            return candidate
+        end
+    end
+
+    for key, candidate in pairs(value) do
+        if type(key) == "number" then
+            local found = find_constructor_scheduler(candidate, visited)
+            if found ~= nil then
+                return found
+            end
+        end
+    end
+
+    return nil
+end
+
+local function find_constructor_callback(value, visited)
+    if type(value) == "function" then
+        return value
+    end
+
+    if type(value) ~= "table" or type(value.add_task) == "function" then
+        return nil
+    end
+
+    if visited[value] then
+        return nil
+    end
+    visited[value] = true
+
+    for i = 1, #constructor_callback_keys do
+        local candidate = value[constructor_callback_keys[i]]
+        if type(candidate) == "function" then
+            return candidate
+        end
+    end
+
+    for key, candidate in pairs(value) do
+        if type(key) == "number" then
+            local found = find_constructor_callback(candidate, visited)
+            if found ~= nil then
+                return found
+            end
+        end
+    end
+
+    return nil
+end
+
 local function extract_constructor_parts(options)
     if type(options) ~= "table" then
         return nil, nil
     end
 
-    local scheduler = nil
-    if type(options.add_task) == "function" then
-        scheduler = options
-    else
-        for i = 1, #constructor_scheduler_keys do
-            local candidate = options[constructor_scheduler_keys[i]]
-            if type(candidate) == "table" and type(candidate.add_task) == "function" then
-                scheduler = candidate
-                break
-            end
-        end
-        if scheduler == nil then
-            for i = 1, #options do
-                local candidate = options[i]
-                if type(candidate) == "table" and type(candidate.add_task) == "function" then
-                    scheduler = candidate
-                    break
-                end
-            end
-        end
-    end
-
-    local callback = nil
-    for i = 1, #constructor_callback_keys do
-        local candidate = options[constructor_callback_keys[i]]
-        if type(candidate) == "function" then
-            callback = candidate
-            break
-        end
-    end
-    if callback == nil then
-        for i = 1, #options do
-            local candidate = options[i]
-            if type(candidate) == "function" then
-                callback = candidate
-                break
-            end
-        end
-    end
-
-    return scheduler, callback
+    return find_constructor_scheduler(options, {}), find_constructor_callback(options, {})
 end
 
 function TaskBuilder.new(...)
