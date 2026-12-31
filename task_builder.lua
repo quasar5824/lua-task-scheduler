@@ -247,6 +247,11 @@ local function apply_options(builder, options)
         return builder
     end
 
+    -- Task and scheduler objects are data objects, not option containers.
+    if is_task(options) or type(options.add_task) == "function" then
+        return builder
+    end
+
     local callback_keys = { "callback", "run", "action", "job", "work", "fn", "func", "handler", "task", "execute", "invoke", "perform", "call" }
     if has_any(options, callback_keys) then
         local callback_value = first_present(options, callback_keys)
@@ -320,6 +325,10 @@ local constructor_scheduler_keys = { "scheduler", "sched", "queue", "engine", "r
 local constructor_callback_keys = { "callback", "run", "action", "job", "work", "fn", "func", "handler", "task", "execute", "invoke", "perform", "call" }
 
 local function find_constructor_scheduler(value, visited)
+    if is_task(value) then
+        return nil
+    end
+
     if type(value) == "table" and type(value.add_task) == "function" then
         return value
     end
@@ -335,19 +344,19 @@ local function find_constructor_scheduler(value, visited)
 
     for i = 1, #constructor_scheduler_keys do
         local candidate = value[constructor_scheduler_keys[i]]
-        if type(candidate) == "table" and type(candidate.add_task) == "function" then
+        if not is_task(candidate) and type(candidate) == "table" and type(candidate.add_task) == "function" then
             return candidate
         end
     end
 
     for key, candidate in pairs(value) do
-        if type(key) == "string" and type(candidate) == "table" and type(candidate.add_task) == "function" then
+        if type(key) == "string" and not is_task(candidate) and type(candidate) == "table" and type(candidate.add_task) == "function" then
             return candidate
         end
     end
 
     for key, candidate in pairs(value) do
-        if type(key) == "number" then
+        if type(key) == "number" and not is_task(candidate) then
             local found = find_constructor_scheduler(candidate, visited)
             if found ~= nil then
                 return found
@@ -359,6 +368,10 @@ local function find_constructor_scheduler(value, visited)
 end
 
 local function find_constructor_callback(value, visited)
+    if is_task(value) then
+        return nil
+    end
+
     if type(value) == "function" then
         return value
     end
@@ -374,13 +387,13 @@ local function find_constructor_callback(value, visited)
 
     for i = 1, #constructor_callback_keys do
         local candidate = value[constructor_callback_keys[i]]
-        if type(candidate) == "function" then
+        if not is_task(candidate) and type(candidate) == "function" then
             return candidate
         end
     end
 
     for key, candidate in pairs(value) do
-        if type(key) == "number" then
+        if type(key) == "number" and not is_task(candidate) then
             local found = find_constructor_callback(candidate, visited)
             if found ~= nil then
                 return found
@@ -415,7 +428,7 @@ function TaskBuilder.new(...)
             if callback == nil then
                 callback = arg
             end
-        elseif type(arg) == "table" then
+        elseif type(arg) == "table" and not is_task(arg) then
             option_tables[#option_tables + 1] = arg
         end
     end
@@ -469,7 +482,7 @@ function TaskBuilder.new(...)
             apply_options(builder, opts)
             for j = 1, #opts do
                 local item = opts[j]
-                if type(item) == "table" and type(item.add_task) ~= "function" and item ~= scheduler and item ~= callback then
+                if type(item) == "table" and type(item.add_task) ~= "function" and not is_task(item) and item ~= scheduler and item ~= callback then
                     apply_options(builder, item)
                 end
             end
