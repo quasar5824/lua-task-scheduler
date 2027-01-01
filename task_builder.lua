@@ -413,13 +413,13 @@ local function extract_constructor_parts(options)
 end
 
 function TaskBuilder.new(...)
-    local args = { ... }
+    local argc = select("#", ...)
     local scheduler = nil
     local callback = nil
     local option_tables = {}
 
-    for i = 1, #args do
-        local arg = args[i]
+    for i = 1, argc do
+        local arg = select(i, ...)
         if type(arg) == "table" and type(arg.add_task) == "function" then
             if scheduler == nil then
                 scheduler = arg
@@ -480,7 +480,14 @@ function TaskBuilder.new(...)
         local opts = option_tables[i]
         if type(opts) == "table" then
             apply_options(builder, opts)
-            for j = 1, #opts do
+            local option_indices = {}
+            for key in pairs(opts) do
+                if type(key) == "number" and key > 0 and key == math.floor(key) then
+                    option_indices[#option_indices + 1] = key
+                end
+            end
+            table.sort(option_indices)
+            for _, j in ipairs(option_indices) do
                 local item = opts[j]
                 if type(item) == "table" and type(item.add_task) ~= "function" and not is_task(item) and item ~= scheduler and item ~= callback then
                     apply_options(builder, item)
