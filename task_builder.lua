@@ -96,7 +96,7 @@ local function collect_values(values)
         return result
     end
 
-    if is_task(values) then
+    if is_task(values) or (type(values) == "table" and type(values.add_task) == "function") then
         result[1] = values
         return result
     end
@@ -111,7 +111,7 @@ local function collect_values(values)
             return
         end
 
-        if type(value) ~= "table" or is_task(value) then
+        if type(value) ~= "table" or is_task(value) or (type(value) == "table" and type(value.add_task) == "function") then
             if not seen_values[value] then
                 seen_values[value] = true
                 result[#result + 1] = value
